@@ -216,6 +216,17 @@ CSS = r'''
 .fma-dm-opt svg{flex:none;color:var(--core-color-gray-700)}
 .fma-dmsel{align-self:flex-end}
 .fma-dmsel .sixsense-core-1w17sal{display:flex;align-items:center;gap:10px}
+.fma-toasts{position:absolute;top:10px;right:12px;z-index:1000;display:flex;flex-direction:column;gap:12px;width:372px;pointer-events:none}
+.fma-toast{pointer-events:auto;display:flex;align-items:center;gap:14px;background:#fff;border-radius:8px;box-shadow:0 6px 24px rgba(16,24,40,.16);padding:18px 16px 18px 20px;font-size:1rem;font-weight:600;color:var(--core-color-gray-950);animation:fmaIn .2s ease-out}
+.fma-toast span{flex:1}
+.fma-toast .ok{color:#12a26b;flex:none}
+.fma-toast button{background:none;border:0;padding:2px;cursor:pointer;color:var(--core-color-gray-700);display:flex}
+@keyframes fmaIn{from{opacity:0;transform:translateY(-6px)}to{opacity:1;transform:none}}
+.fma-b-complete{background-color:#e7f6ee!important;color:#137a4c!important}
+.fma-b-dismissed{background-color:#fdefe4!important;color:#b4570f!important}
+.fma-nx .fma-nxi{border:1px solid var(--core-color-gray-300);border-radius:6px;padding:8px 12px;align-self:flex-start}
+.fma-nx .fma-nxi .fma-ic{display:none}
+.fma-nx .fma-nxi:before{content:"\21B3";color:var(--core-color-gray-700);font-size:1rem;line-height:1}
 </style>
 '''
 
@@ -246,6 +257,9 @@ function fmaDecorate() {
       box.after(c);
     }
   }
+  // contacts removed on the recipients page stay removed
+  const gone = (S.removed || {})[S.acct];
+  if (gone && S.scr === 'recipients') $$('tbody tr.rc-table-row').forEach(r => { const n = r.querySelector('.sixsense-core-rikidr'); if (n && gone.includes(n.textContent.trim())) r.remove(); });
   // locked contact on Coforge's recipients
   const ul = $('.fma-unlock');
   if (ul && S.unlocked) ul.parentElement.innerHTML = '<div title="' + LOCKED_MAIL + '" class="sixsense-core-31l7gp"><span class="sixsense-core-14wdtlc">' + LOCKED_MAIL + '</span></div>';
@@ -310,6 +324,46 @@ function openDelivery(btn) {
   root.appendChild(node);
   overlay = { node, kind: 'drawer', trigger: btn };
 }
+// Caroline's walkthrough (12/15): toasts, History cards and count, Dismiss, removing a recipient
+const DONE_ON = '04 Nov 26';  // the demo's story date (the alert is Wed 11/4/2026)
+function fmaToast(text) {
+  let box = stage.querySelector('.fma-toasts');
+  if (!box) { box = document.createElement('div'); box.className = 'fma-toasts'; stage.appendChild(box); }
+  const t = document.createElement('div'); t.className = 'fma-toast';
+  t.innerHTML = '<svg class="ok" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9.5"/><path d="m8 12.5 2.7 2.7L16.5 9.5"/></svg><span></span>' +
+    '<button type="button" aria-label="Close" data-fma="toast-x"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M18 6 6 18M6 6l12 12"/></svg></button>';
+  t.querySelector('span').textContent = text; box.appendChild(t);
+  setTimeout(() => t.remove(), 4000);
+}
+async function historyCards() {
+  const list = $('.sixsense-core-ww5bvb');
+  if (list) for (const c of [...list.children]) {
+    const a = ACCTS.find(x => c.textContent.trim().startsWith(NAME[x])); if (!a) continue;
+    const dis = S.status[a] === 'Dismissed', b = c.querySelector('[data-testid=Badge]');
+    if (b) { b.classList.add(dis ? 'fma-b-dismissed' : 'fma-b-complete'); b.querySelector('span').textContent = dis ? 'Dismissed' : 'Complete'; }
+    const lines = c.querySelectorAll('.sixsense-core-1r4hpyb');
+    lines.forEach((l, i) => i ? l.remove() : l.textContent = (dis ? 'Dismissed on: ' : 'Completed on: ') + DONE_ON);
+  }
+  // the History tab carries the count while it is open (the Queue tab's badge, as captured)
+  const ht = $$('[role=tab]').find(t => /^History/.test(btnText(t))), lab = ht && ht.querySelector('.sixsense-core-1ij9rmd');
+  if (lab) {
+    let b = lab.querySelector('[data-testid=Badge]');  // captured empty with History open
+    if (!b) { lab.insertAdjacentHTML('beforeend', '<span data-testid="Badge" class="sixsense-core-a3ntrr"></span>'); b = lab.lastElementChild; }
+    b.innerHTML = '<span>' + S.done.length + '</span>'; b.style.display = S.done.length ? '' : 'none';
+  }
+}
+async function dismissMove() {
+  const a = S.acct; S.status[a] = 'Dismissed';
+  if (!S.done.includes(a)) S.done.push(a);
+  closeOverlay(); await goQueue(ACCTS.find(x => !S.done.includes(x)));
+  fmaToast('Move dismissed');
+}
+function removeContact(btn) {
+  const row = btn.closest('tr'); if (!row) return;
+  const nm = row.querySelector('.sixsense-core-rikidr'), name = nm && nm.textContent.trim();
+  S.removed = S.removed || {}; (S.removed[S.acct] = S.removed[S.acct] || []).push(name);
+  row.remove(); syncTable(); fmaToast('Removed 1 contact');
+}
 function addDraftDelivery() {
   const copy = $$('button').find(b => btnText(b) === 'Copy'); if (!copy || $('.fma-dmsel')) return;
   const grp = copy.closest('.sixsense-core-10zab7r') || copy;
@@ -325,6 +379,22 @@ RT_EDITS = [
     # RevvyAI's draft suggestions replace the panel once writing is done: add the Continue card again
     ("revvyPanel().replaceWith(imp(row.children[1])); setRevvy(S.revvy); shuffleSuggestions(); }",
      "revvyPanel().replaceWith(imp(row.children[1])); setRevvy(S.revvy); shuffleSuggestions(); fmaDecorate(); }", 1),
+    # Caroline 12/15: "Move marked as done" toast, History cards, Dismiss, Suggestions label, removing recipients
+    ("  closeOverlay(); await goQueue(ACCTS.find(x => !S.done.includes(x)));\n}\nasync function goRecipients",
+     "  closeOverlay(); await goQueue(ACCTS.find(x => !S.done.includes(x)));\n  fmaToast('Move marked as done');\n}\nasync function goRecipients", 1),
+    ("      const n = imp(c); n.className = 'sixsense-core-7u4hxm'; return n; }));\n  }\n  decorate();\n}",
+     "      const n = imp(c); n.className = 'sixsense-core-7u4hxm'; return n; }));\n  }\n  decorate();\n  await historyCards();\n}", 1),
+    ("    if (/^Review recipients/.test(txt || '')) return goRecipients();",
+     "    if (/^Review recipients/.test(txt || '')) return goRecipients();\n    if (txt === 'Dismiss') return dismissMove();", 1),
+    ("'<div class=\"fma-nx\"><b>What’s next?</b>'", "'<div class=\"fma-nx\"><b>Suggestions:</b>'", 1),
+    ("    if (txt === 'Add contacts') return goRecipients('all');",
+     "    if (btn && !txt && btn.closest('tbody td.rc-table-cell-fix-right')) return removeContact(btn);\n    if (txt === 'Add contacts') return goRecipients('all');", 1),
+    # drafts skip removed contacts
+    ("  if (first) S.drafted[a] = { done: DR[a].map(() => false) };",
+     "  if (first && S.removed && S.removed[a]) DR[a] = DR[a].filter(d => !S.removed[a].includes(d.name));\n  if (first) S.drafted[a] = { done: DR[a].map(() => false) };", 1),
+    # toast close button
+    ("  const btn = t.closest('button'), txt = btnText(btn);\n  const header",
+     "  if (t.closest('[data-fma=toast-x]')) { t.closest('.fma-toast').remove(); return; }\n  const btn = t.closest('button'), txt = btnText(btn);\n  const header", 1),
     # the loading state when an account opens
     ('  for (const i in open) if (open[i]) await swapEvidence(i, true);\n  decorate();\n}',
      '  for (const i in open) if (open[i]) await swapEvidence(i, true);\n  decorate();\n  regenerate(a);\n}', 1),

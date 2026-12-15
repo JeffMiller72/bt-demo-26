@@ -16,6 +16,16 @@ Only UI elements, labels and wording changed. The demo's story copy is kept: the
 | 5 | Locked contact | Graham Kellerman (Coforge) shows **Unlock (1 credit)**. Review drafts opens the "1 of 13 contact details are locked" pop-up. **Unlock and continue** keeps his draft. **Continue with unlocked contacts** drops it. |
 | 6 | Delivery | **Choose delivery method** in the drafts header opens the side panel ("Email is connected", "Send emails directly to prospects", "Send to your Outlook drafts"). Each draft gets a **Choose delivery method** dropdown ("Save draft to Outlook", "Send mail") next to Copy. |
 
+### From Caroline Charles's walkthrough (12/15)
+
+| Area | Change |
+|------|--------|
+| Mark as done | Shows a "Move marked as done" toast after the move closes. |
+| Dismiss | Now works. The move leaves the queue for History as **Dismissed**, with a "Move dismissed" toast. That toast wording is assumed; the walkthrough didn't show it. |
+| History | Cards show **Complete** or **Dismissed** with "Completed on" or "Dismissed on" and the story date (04 Nov 26). The History tab shows its count. |
+| RevvyAI | Follow-up prompts after an answer sit under **"Suggestions:"** with ↳ arrows (was "What's next?"). |
+| Recipients | The trash icon removes the contact and shows "Removed 1 contact". Removed contacts get no draft. |
+
 Guided voice mode: the recording is unchanged. The chapter label is now "Why make your move now", and the auto-clicks follow the renamed elements. At Review drafts it clicks **Unlock and continue**. A few spoken words still use the old terms, for example "Open plays".
 
 ## How it was built
